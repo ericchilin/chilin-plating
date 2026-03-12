@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>一詮精密電鍍鎳管理系統</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;600;700;800&display=swap');
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#0a0e1a;color:#e2e8f0;font-family:'Noto Sans TC','Segoe UI',sans-serif;min-height:100vh}
+  header{background:linear-gradient(135deg,#0f172a,#1e293b,#0f172a);border-bottom:1px solid #1e3a5f;padding:16px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:0 4px 24px rgba(0,0,0,.4)}
+  .logo{display:flex;align-items:center;gap:14px}
+  .logo-icon{width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,#0ea5e9,#3b82f6);display:flex;align-items:center;justify-content:center;font-size:22px;box-shadow:0 0 16px rgba(14,165,233,.5)}
+  .logo-text{font-size:18px;font-weight:700;letter-spacing:2px;color:#f0f9ff}
+  .logo-sub{font-size:11px;color:#7dd3fc;letter-spacing:3px}
+  .header-date{font-size:12px;color:#475569}
+  .tabs{display:flex;background:#0f172a;border-bottom:1px solid #1e3a5f;padding:0 24px;overflow-x:auto}
+  .tab{padding:14px 20px;background:none;border:none;border-bottom:2px solid transparent;color:#64748b;font-weight:400;font-size:13px;cursor:pointer;transition:all .2s;white-space:nowrap;font-family:inherit}
+  .tab.active{border-bottom-color:#0ea5e9;color:#7dd3fc;font-weight:700}
+  .container{max-width:900px;margin:0 auto;padding:24px 16px}
+  .card{background:linear-gradient(135deg,#0f172a,#1e293b);border:1px solid #1e3a5f;border-radius:16px;padding:28px;box-shadow:0 8px 32px rgba(0,0,0,.3);margin-bottom:16px}
+  .card-title{font-size:14px;font-weight:700;color:#7dd3fc;letter-spacing:2px;margin-bottom:20px}
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px}
+  label{display:block;font-size:12px;color:#7dd3fc;margin-bottom:8px;font-weight:600;letter-spacing:1px}
+  input[type=text],input[type=number],input[type=date],input[type=month]{width:100%;background:#0a0e1a;border:1px solid #1e3a5f;border-radius:8px;color:#e2e8f0;padding:10px 14px;font-size:14px;outline:none;font-family:inherit;transition:border-color .2s}
+  input:focus{border-color:#0ea5e9}
+  .defect-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px}
+  .defect-card{background:#0a0e1a;border-radius:12px;padding:14px 16px;transition:border-color .2s}
+  .defect-label{display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:13px;font-weight:600}
+  .defect-input{width:100%;background:transparent;border:1px solid #1e3a5f;border-radius:8px;color:inherit;padding:8px 12px;font-size:20px;font-weight:700;text-align:center;font-family:inherit;outline:none}
+  .defect-input:focus{border-color:currentColor}
+  .summary-bar{background:#0a0e1a;border:1px solid #1e3a5f;border-radius:12px;padding:14px 20px;display:flex;gap:24px;flex-wrap:wrap;margin:16px 0}
+  .stat{text-align:left}
+  .stat-label{font-size:10px;color:#64748b;margin-bottom:2px;letter-spacing:1px}
+  .stat-value{font-size:22px;font-weight:800}
+  .stat-unit{font-size:12px;font-weight:400;margin-left:2px}
+  .btn-primary{width:100%;padding:14px;background:linear-gradient(135deg,#0ea5e9,#3b82f6);border:none;border-radius:10px;color:#fff;font-weight:700;font-size:15px;cursor:pointer;box-shadow:0 4px 16px rgba(14,165,233,.3);font-family:inherit;letter-spacing:2px;transition:opacity .2s}
+  .btn-primary:hover{opacity:.9}
+  .btn-secondary{padding:14px 24px;background:#1e293b;border:1px solid #334155;border-radius:10px;color:#94a3b8;font-weight:600;font-size:14px;cursor:pointer;font-family:inherit}
+  .btn-small{padding:6px 14px;border-radius:8px;font-weight:600;font-size:12px;cursor:pointer;font-family:inherit;border:1px solid}
+  .btn-row{display:flex;gap:12px}
+  .record-card{background:linear-gradient(135deg,#0f172a,#1e293b);border:1px solid #1e3a5f;border-radius:14px;padding:18px 22px;box-shadow:0 4px 16px rgba(0,0,0,.2);margin-bottom:12px}
+  .record-header{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px}
+  .record-date{font-size:16px;font-weight:700;color:#f0f9ff;margin-bottom:8px}
+  .record-stats{display:flex;gap:16px;flex-wrap:wrap}
+  .record-actions{display:flex;gap:8px}
+  .tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .tag{border-radius:20px;padding:3px 12px;font-size:12px;font-weight:600}
+  .note{font-size:12px;color:#64748b;margin-top:10px}
+  .kpi-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px}
+  .kpi-card{border-radius:14px;padding:20px 18px;text-align:center}
+  .kpi-icon{font-size:28px;margin-bottom:6px}
+  .kpi-value{font-size:28px;font-weight:800;letter-spacing:1px}
+  .kpi-unit{font-size:13px;margin-left:2px}
+  .kpi-label{font-size:11px;color:#64748b;margin-top:6px;letter-spacing:1px}
+  .bar-row{margin-bottom:14px}
+  .bar-header{display:flex;justify-content:space-between;margin-bottom:6px;font-size:13px;font-weight:600}
+  .bar-track{background:#0a0e1a;border-radius:100px;height:8px;overflow:hidden}
+  .bar-fill{height:100%;border-radius:100px;transition:width .6s cubic-bezier(.34,1.56,.64,1)}
+  .trend-row{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+  .trend-date{font-size:11px;color:#64748b;min-width:50px;text-align:right}
+  .trend-track{flex:1;background:#0a0e1a;border-radius:100px;height:12px;overflow:hidden}
+  .trend-fill{height:100%;border-radius:100px}
+  .trend-val{font-size:12px;font-weight:700;min-width:52px}
+  .empty{text-align:center;padding:60px;color:#334155}
+  .empty-icon{font-size:48px;margin-bottom:16px}
+  .toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%);padding:12px 24px;border-radius:100px;font-size:14px;font-weight:600;z-index:1000;box-shadow:0 8px 32px rgba(0,0,0,.5);white-space:nowrap;display:none}
+  .filter-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:12px}
+  .filter-row h2{font-size:16px;font-weight:700;color:#7dd3fc;letter-spacing:2px}
+  .filter-right{display:flex;align-items:center;gap:10px;font-size:12px;color:#64748b}
+  .loading{text-align:center;padding:40px;color:#64748b;font-size:14px}
+  @media(max-width:600px){.grid-2,.defect-grid,.kpi-grid{grid-template-columns:1fr 1fr}.kpi-grid{grid-template-columns:1fr}}
+  @media(max-width:400px){.defect-grid{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">⚙️</div>
+    <div>
+      <div class="logo-text">一詮精密</div>
+      <div class="logo-sub">電鍍鎳生產管理系統</div>
+    </div>
+  </div>
+  <div class="header-date" id="headerDate"></div>
+</header>
+
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('input')">➕ 輸入資料</button>
+  <button class="tab" onclick="switchTab('records')" id="tabRecords">📋 生產紀錄</button>
+  <button class="tab" onclick="switchTab('stats')">📊 統計分析</button>
+</div>
+
+<div class="container">
+
+  <!-- INPUT TAB -->
+  <div id="tab-input">
+    <div class="card">
+      <div class="card-title" id="formTitle">📅 新增生產紀錄</div>
+      <div class="grid-2">
+        <div><label>生產日期</label><input type="date" id="inputDate"/></div>
+        <div><label>生產數量（片）</label><input type="number" id="inputProd" min="0" placeholder="請輸入生產數量"/></div>
+      </div>
+      <label style="margin-bottom:14px;display:block">⚠️ 不良分類 <span id="defectTotal" style="margin-left:10px;display:none;background:#ef4444;color:#fff;border-radius:20px;padding:2px 10px;font-size:11px"></span></label>
+      <div class="defect-grid" id="defectGrid"></div>
+      <div><label>備註</label><input type="text" id="inputNote" placeholder="選填備註..."/></div>
+      <div class="summary-bar" id="summaryBar" style="display:none">
+        <div class="stat"><div class="stat-label">生產數量</div><div class="stat-value" id="sProd" style="color:#7dd3fc">0<span class="stat-unit">片</span></div></div>
+        <div class="stat"><div class="stat-label">不良總數</div><div class="stat-value" id="sDefect" style="color:#ef4444">0<span class="stat-unit">片</span></div></div>
+        <div class="stat"><div class="stat-label">良率</div><div class="stat-value" id="sYield" style="color:#22c55e">—<span class="stat-unit">%</span></div></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn-primary" id="submitBtn" onclick="handleSubmit()">✅ 新增紀錄</button>
+        <button class="btn-secondary" id="cancelBtn" onclick="cancelEdit()" style="display:none">取消</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RECORDS TAB -->
+  <div id="tab-records" style="display:none">
+    <div class="filter-row">
+      <h2>生產紀錄</h2>
+      <div class="filter-right">篩選月份 <input type="month" id="filterMonth" style="width:auto;padding:8px 12px" onchange="renderRecords()"/></div>
+    </div>
+    <div id="recordsList"><div class="loading">⏳ 載入中...</div></div>
+  </div>
+
+  <!-- STATS TAB -->
+  <div id="tab-stats" style="display:none">
+    <div class="filter-row">
+      <h2>統計分析</h2>
+      <div class="filter-right">統計月份 <input type="month" id="statsMonth" style="width:auto;padding:8px 12px" onchange="renderStats()"/></div>
+    </div>
+    <div class="kpi-grid" id="kpiGrid"></div>
+    <div class="card" id="defectChart"><div class="card-title">⚠️ 不良類別分析</div><div id="defectBars"></div></div>
+    <div class="card" id="trendChart"><div class="card-title">📈 每日良率趨勢</div><div id="trendBars"></div></div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- Firebase -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, collection, addDoc, getDocs, doc, updateDoc, deleteDoc, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyC7M_P5Rl_94xzrL81mRIPJbl9fWyYKzbc",
+  authDomain: "chilin-plating-ni.firebaseapp.com",
+  projectId: "chilin-plating-ni",
+  storageBucket: "chilin-plating-ni.firebasestorage.app",
+  messagingSenderId: "486783173294",
+  appId: "1:486783173294:web:29f5a5eec0cd24ed32633f",
+  measurementId: "G-HKEFNZR22V"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+const DEFECT_TYPES = [
+  {key:"clamp",label:"夾傷",icon:"🔧",color:"#ef4444"},
+  {key:"impact",label:"撞傷",icon:"💥",color:"#f97316"},
+  {key:"contamination",label:"污染",icon:"🧪",color:"#a855f7"},
+  {key:"fog",label:"白霧",icon:"🌫️",color:"#64748b"},
+  {key:"dropBoard",label:"掉板",icon:"⬇️",color:"#3b82f6"},
+  {key:"waterMark",label:"水痕",icon:"💧",color:"#06b6d4"},
+];
+
+let records = [];
+let editingId = null;
+
+const todayStr = () => new Date().toISOString().slice(0,10);
+const thisMonth = () => new Date().toISOString().slice(0,7);
+const totalDef = d => DEFECT_TYPES.reduce((s,t)=>s+Number(d[t.key]||0),0);
+
+// Header date
+document.getElementById('headerDate').textContent = new Date().toLocaleDateString('zh-TW',{year:'numeric',month:'long',day:'numeric'});
+
+// Set default month
+document.getElementById('filterMonth').value = thisMonth();
+document.getElementById('statsMonth').value = thisMonth();
+document.getElementById('inputDate').value = todayStr();
+
+// Build defect grid
+const grid = document.getElementById('defectGrid');
+DEFECT_TYPES.forEach(d=>{
+  grid.innerHTML += `
+  <div class="defect-card" id="dc-${d.key}" style="border:1px solid #1e3a5f">
+    <div class="defect-label"><span>${d.icon}</span><span style="color:${d.color}">${d.label}</span></div>
+    <input class="defect-input" id="def-${d.key}" type="number" min="0" placeholder="0" style="color:${d.color};border-color:#1e3a5f" oninput="updateSummary()"/>
+  </div>`;
+});
+
+// Load from Firebase
+async function loadRecords(){
+  try{
+    const q = query(collection(db,"records"), orderBy("date","desc"));
+    const snap = await getDocs(q);
+    records = snap.docs.map(d=>({id:d.id,...d.data()}));
+    updateTabCount();
+    renderRecords();
+    renderStats();
+  }catch(e){
+    showToast('載入資料失敗：'+e.message,'error');
+  }
+}
+
+window.switchTab = function(tab){
+  ['input','records','stats'].forEach(t=>{
+    document.getElementById('tab-'+t).style.display = t===tab?'block':'none';
+    document.querySelector(`[onclick="switchTab('${t}')"]`).classList.toggle('active',t===tab);
+  });
+  if(tab==='records') renderRecords();
+  if(tab==='stats') renderStats();
+};
+
+window.updateSummary = function(){
+  const prod = Number(document.getElementById('inputProd').value)||0;
+  const total = DEFECT_TYPES.reduce((s,d)=>s+Number(document.getElementById('def-'+d.key).value||0),0);
+  const bar = document.getElementById('summaryBar');
+  if(prod>0){ bar.style.display='flex'; }else{ bar.style.display='none'; }
+  document.getElementById('sProd').innerHTML = prod+'<span class="stat-unit">片</span>';
+  document.getElementById('sDefect').innerHTML = total+'<span class="stat-unit">片</span>';
+  const yr = prod>0?(((prod-total)/prod)*100).toFixed(1):'—';
+  document.getElementById('sYield').innerHTML = yr+'<span class="stat-unit">%</span>';
+  const dt = document.getElementById('defectTotal');
+  if(total>0){dt.style.display='inline';dt.textContent='總計 '+total+' 片';}else{dt.style.display='none';}
+  DEFECT_TYPES.forEach(d=>{
+    const val = Number(document.getElementById('def-'+d.key).value||0);
+    document.getElementById('dc-'+d.key).style.borderColor = val>0 ? d.color+'66':'#1e3a5f';
+  });
+};
+
+document.getElementById('inputProd').addEventListener('input', updateSummary);
+
+window.handleSubmit = async function(){
+  const date = document.getElementById('inputDate').value;
+  const prod = Number(document.getElementById('inputProd').value);
+  if(!date||!prod||prod<=0){showToast('請填寫日期與生產數量','error');return;}
+  const defects = {};
+  DEFECT_TYPES.forEach(d=>defects[d.key]=Number(document.getElementById('def-'+d.key).value||0));
+  const total = totalDef(defects);
+  if(total>prod){showToast('不良總數不可超過生產數量','error');return;}
+  const note = document.getElementById('inputNote').value;
+  const data = {date,production:prod,defects,note};
+  try{
+    if(editingId){
+      await updateDoc(doc(db,"records",editingId),data);
+      showToast('資料已更新');
+      cancelEdit();
+    }else{
+      const dup = records.find(r=>r.date===date);
+      if(dup){showToast('該日期已有紀錄，請編輯現有資料','error');return;}
+      await addDoc(collection(db,"records"),data);
+      showToast('資料新增成功！');
+    }
+    resetForm();
+    await loadRecords();
+  }catch(e){showToast('儲存失敗：'+e.message,'error');}
+};
+
+window.handleEdit = function(id){
+  const r = records.find(x=>x.id===id);
+  if(!r) return;
+  editingId = id;
+  document.getElementById('inputDate').value = r.date;
+  document.getElementById('inputProd').value = r.production;
+  document.getElementById('inputNote').value = r.note||'';
+  DEFECT_TYPES.forEach(d=>document.getElementById('def-'+d.key).value=r.defects[d.key]||0);
+  document.getElementById('formTitle').textContent='📝 編輯生產紀錄';
+  document.getElementById('submitBtn').textContent='✅ 儲存修改';
+  document.getElementById('cancelBtn').style.display='block';
+  switchTab('input');
+  updateSummary();
+  window.scrollTo({top:0,behavior:'smooth'});
+};
+
+window.handleDelete = async function(id){
+  if(!confirm('確定要刪除此筆紀錄？')) return;
+  try{
+    await deleteDoc(doc(db,"records",id));
+    showToast('資料已刪除');
+    await loadRecords();
+  }catch(e){showToast('刪除失敗','error');}
+};
+
+window.cancelEdit = function(){
+  editingId = null;
+  resetForm();
+  document.getElementById('formTitle').textContent='📅 新增生產紀錄';
+  document.getElementById('submitBtn').textContent='✅ 新增紀錄';
+  document.getElementById('cancelBtn').style.display='none';
+};
+
+function resetForm(){
+  document.getElementById('inputDate').value = todayStr();
+  document.getElementById('inputProd').value = '';
+  document.getElementById('inputNote').value = '';
+  DEFECT_TYPES.forEach(d=>document.getElementById('def-'+d.key).value='');
+  document.getElementById('summaryBar').style.display='none';
+  document.getElementById('defectTotal').style.display='none';
+}
+
+function updateTabCount(){
+  document.getElementById('tabRecords').textContent=`📋 生產紀錄 (${records.length})`;
+}
+
+window.renderRecords = function(){
+  const month = document.getElementById('filterMonth').value;
+  const filtered = records.filter(r=>r.date.startsWith(month)).sort((a,b)=>b.date.localeCompare(a.date));
+  const el = document.getElementById('recordsList');
+  if(!filtered.length){el.innerHTML='<div class="empty"><div class="empty-icon">📭</div>此月份尚無生產紀錄</div>';return;}
+  el.innerHTML = filtered.map(r=>{
+    const total = totalDef(r.defects);
+    const yr = r.production>0?(((r.production-total)/r.production)*100).toFixed(1):100;
+    const yrColor = yr>=98?'#22c55e':yr>=95?'#f59e0b':'#ef4444';
+    const tags = DEFECT_TYPES.filter(d=>r.defects[d.key]>0).map(d=>`<span class="tag" style="background:${d.color}22;border:1px solid ${d.color}55;color:${d.color}">${d.icon} ${d.label}: ${r.defects[d.key]}</span>`).join('');
+    return `<div class="record-card">
+      <div class="record-header">
+        <div>
+          <div class="record-date">📅 ${r.date}</div>
+          <div class="record-stats">
+            <div class="stat"><div class="stat-label">生產</div><div class="stat-value" style="font-size:16px;color:#7dd3fc">${r.production}<span class="stat-unit" style="font-size:10px">片</span></div></div>
+            <div class="stat"><div class="stat-label">不良</div><div class="stat-value" style="font-size:16px;color:#ef4444">${total}<span class="stat-unit" style="font-size:10px">片</span></div></div>
+            <div class="stat"><div class="stat-label">良率</div><div class="stat-value" style="font-size:16px;color:${yrColor}">${yr}<span class="stat-unit" style="font-size:10px">%</span></div></div>
+          </div>
+        </div>
+        <div class="record-actions">
+          <button class="btn-small" style="color:#3b82f6;border-color:#3b82f655;background:#3b82f622" onclick="handleEdit('${r.id}')">編輯</button>
+          <button class="btn-small" style="color:#ef4444;border-color:#ef444455;background:#ef444422" onclick="handleDelete('${r.id}')">刪除</button>
+        </div>
+      </div>
+      ${tags?`<div class="tags">${tags}</div>`:''}
+      ${r.note?`<div class="note">📝 ${r.note}</div>`:''}
+    </div>`;
+  }).join('');
+};
+
+window.renderStats = function(){
+  const month = document.getElementById('statsMonth').value;
+  const filtered = records.filter(r=>r.date.startsWith(month));
+  const totalProd = filtered.reduce((s,r)=>s+r.production,0);
+  const totalDefect = filtered.reduce((s,r)=>s+totalDef(r.defects),0);
+  const yieldRate = totalProd>0?(((totalProd-totalDefect)/totalProd)*100).toFixed(2):100;
+  const yrColor = yieldRate>=98?'#22c55e':yieldRate>=95?'#f59e0b':'#ef4444';
+  document.getElementById('kpiGrid').innerHTML = [
+    {label:'月生產總量',value:totalProd.toLocaleString(),unit:'片',color:'#7dd3fc',icon:'🏭'},
+    {label:'月不良總數',value:totalDefect.toLocaleString(),unit:'片',color:'#ef4444',icon:'⚠️'},
+    {label:'月均良率',value:yieldRate,unit:'%',color:yrColor,icon:'📈'},
+  ].map(k=>`<div class="kpi-card" style="background:linear-gradient(135deg,#0f172a,#1e293b);border:1px solid ${k.color}44;box-shadow:0 4px 20px ${k.color}11">
+    <div class="kpi-icon">${k.icon}</div>
+    <div class="kpi-value" style="color:${k.color}">${k.value}<span class="kpi-unit">${k.unit}</span></div>
+    <div class="kpi-label">${k.label}</div>
+  </div>`).join('');
+
+  const byType = {};
+  DEFECT_TYPES.forEach(d=>byType[d.key]=filtered.reduce((s,r)=>s+Number(r.defects[d.key]||0),0));
+  const maxVal = Math.max(...Object.values(byType),1);
+  document.getElementById('defectBars').innerHTML = totalDefect===0
+    ? '<div style="text-align:center;color:#334155;padding:30px">此期間無不良紀錄 🎉</div>'
+    : DEFECT_TYPES.map(d=>{
+        const val=byType[d.key]||0;
+        const pct=totalDefect>0?((val/totalDefect)*100).toFixed(1):0;
+        const w=((val/maxVal)*100);
+        return `<div class="bar-row">
+          <div class="bar-header"><span style="color:${d.color}">${d.icon} ${d.label}</span><span style="color:#94a3b8">${val} 片 <span style="color:${d.color}">(${pct}%)</span></span></div>
+          <div class="bar-track"><div class="bar-fill" style="width:${w}%;background:linear-gradient(90deg,${d.color}88,${d.color})"></div></div>
+        </div>`;
+      }).join('');
+
+  const sorted = [...filtered].sort((a,b)=>a.date.localeCompare(b.date));
+  document.getElementById('trendBars').innerHTML = sorted.length===0
+    ? '<div style="text-align:center;color:#334155;padding:30px">此期間無資料</div>'
+    : sorted.map(r=>{
+        const total=totalDef(r.defects);
+        const yr=r.production>0?((r.production-total)/r.production)*100:100;
+        const c=yr>=98?'#22c55e':yr>=95?'#f59e0b':'#ef4444';
+        return `<div class="trend-row">
+          <div class="trend-date">${r.date.slice(5)}</div>
+          <div class="trend-track"><div class="trend-fill" style="width:${yr}%;background:linear-gradient(90deg,${c}66,${c})"></div></div>
+          <div class="trend-val" style="color:${c}">${yr.toFixed(1)}%</div>
+        </div>`;
+      }).join('');
+};
+
+function showToast(msg, type='success'){
+  const t=document.getElementById('toast');
+  t.textContent=(type==='error'?'❌ ':'✅ ')+msg;
+  t.style.background=type==='error'?'#7f1d1d':'#14532d';
+  t.style.border=`1px solid ${type==='error'?'#ef4444':'#22c55e'}`;
+  t.style.color='#fff';
+  t.style.display='block';
+  setTimeout(()=>t.style.display='none',2500);
+}
+
+loadRecords();
+</script>
+</body>
+</html>
