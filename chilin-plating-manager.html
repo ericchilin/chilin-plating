@@ -121,7 +121,10 @@
   <div id="tab-records" style="display:none">
     <div class="filter-row">
       <h2>生產紀錄</h2>
-      <div class="filter-right">篩選月份 <input type="month" id="filterMonth" style="width:auto;padding:8px 12px" onchange="renderRecords()"/></div>
+      <div class="filter-right" style="gap:8px">
+        篩選月份 <input type="month" id="filterMonth" style="width:auto;padding:8px 12px" onchange="renderRecords()"/>
+        <button onclick="exportCSV()" style="padding:8px 14px;background:linear-gradient(135deg,#059669,#10b981);border:none;border-radius:8px;color:#fff;font-weight:700;font-size:12px;cursor:pointer;font-family:inherit;white-space:nowrap">📥 匯出 Excel</button>
+      </div>
     </div>
     <div id="recordsList"><div class="loading">⏳ 載入中...</div></div>
   </div>
@@ -140,6 +143,28 @@
 </div>
 
 <div class="toast" id="toast"></div>
+
+<!-- Delete Password Modal -->
+<div id="deleteModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:200;display:none;align-items:center;justify-content:center">
+  <div style="background:#0f172a;border:1px solid #1e3a5f;border-radius:16px;padding:32px;width:90%;max-width:360px;box-shadow:0 20px 60px rgba(0,0,0,.5)">
+    <div style="font-size:16px;font-weight:700;color:#f0f9ff;margin-bottom:8px">🔐 確認刪除</div>
+    <div style="font-size:13px;color:#64748b;margin-bottom:20px">請輸入刪除密碼以確認此操作</div>
+    <input type="password" id="deletePassword" placeholder="輸入密碼..." style="width:100%;background:#0a0e1a;border:1px solid #1e3a5f;border-radius:8px;color:#e2e8f0;padding:10px 14px;font-size:14px;outline:none;font-family:inherit;margin-bottom:16px"/>
+    <div style="display:flex;gap:10px">
+      <button onclick="confirmDelete()" style="flex:1;padding:12px;background:linear-gradient(135deg,#dc2626,#ef4444);border:none;border-radius:8px;color:#fff;font-weight:700;cursor:pointer;font-family:inherit">確認刪除</button>
+      <button onclick="cancelDelete()" style="flex:1;padding:12px;background:#1e293b;border:1px solid #334155;border-radius:8px;color:#94a3b8;font-weight:600;cursor:pointer;font-family:inherit">取消</button>
+    </div>
+  </div>
+</div>
+
+<!-- Backup Reminder Banner -->
+<div id="backupBanner" style="display:none;position:fixed;bottom:0;left:0;right:0;background:linear-gradient(135deg,#78350f,#92400e);border-top:1px solid #f59e0b;padding:12px 24px;z-index:150;display:none;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+  <div style="font-size:13px;color:#fde68a">⚠️ <strong>Firebase 測試模式將在 30 天後到期</strong>，請更新資料庫規則以避免服務中斷</div>
+  <div style="display:flex;gap:8px">
+    <a href="https://console.firebase.google.com" target="_blank" style="padding:6px 14px;background:#f59e0b;border:none;border-radius:6px;color:#000;font-weight:700;font-size:12px;cursor:pointer;text-decoration:none">前往更新</a>
+    <button onclick="document.getElementById('backupBanner').style.display='none'" style="padding:6px 14px;background:transparent;border:1px solid #f59e0b55;border-radius:6px;color:#fde68a;font-size:12px;cursor:pointer;font-family:inherit">稍後提醒</button>
+  </div>
+</div>
 
 <!-- Firebase -->
 <script type="module">
@@ -170,6 +195,15 @@ const DEFECT_TYPES = [
 
 let records = [];
 let editingId = null;
+let pendingDeleteId = null;
+
+// Backup reminder - show after 25 days
+const installDate = localStorage.getItem('installDate');
+if(!installDate) localStorage.setItem('installDate', Date.now());
+else {
+  const days = (Date.now()-Number(installDate))/(1000*60*60*24);
+  if(days>=25) document.getElementById('backupBanner').style.display='flex';
+}
 
 const todayStr = () => new Date().toISOString().slice(0,10);
 const thisMonth = () => new Date().toISOString().slice(0,7);
@@ -278,12 +312,48 @@ window.handleEdit = function(id){
 };
 
 window.handleDelete = async function(id){
-  if(!confirm('確定要刪除此筆紀錄？')) return;
+  pendingDeleteId = id;
+  const modal = document.getElementById('deleteModal');
+  modal.style.display='flex';
+  document.getElementById('deletePassword').value='';
+  setTimeout(()=>document.getElementById('deletePassword').focus(),100);
+};
+
+window.confirmDelete = async function(){
+  const pw = document.getElementById('deletePassword').value;
+  if(pw !== '1234'){showToast('密碼錯誤','error');return;}
   try{
-    await deleteDoc(doc(db,"records",id));
+    await deleteDoc(doc(db,"records",pendingDeleteId));
     showToast('資料已刪除');
+    document.getElementById('deleteModal').style.display='none';
+    pendingDeleteId = null;
     await loadRecords();
   }catch(e){showToast('刪除失敗','error');}
+};
+
+window.cancelDelete = function(){
+  document.getElementById('deleteModal').style.display='none';
+  pendingDeleteId = null;
+};
+
+window.exportCSV = function(){
+  const month = document.getElementById('filterMonth').value;
+  const filtered = records.filter(r=>r.date.startsWith(month)).sort((a,b)=>a.date.localeCompare(b.date));
+  if(!filtered.length){showToast('此月份無資料可匯出','error');return;}
+  const headers = ['日期','生產數量','夾傷','撞傷','污染','白霧','掉板','水痕','不良總數','良率(%)','備註'];
+  const rows = filtered.map(r=>{
+    const total = totalDef(r.defects);
+    const yr = r.production>0?(((r.production-total)/r.production)*100).toFixed(2):100;
+    return [r.date,r.production,r.defects.clamp||0,r.defects.impact||0,r.defects.contamination||0,r.defects.fog||0,r.defects.dropBoard||0,r.defects.waterMark||0,total,yr,r.note||''];
+  });
+  const bom = '\uFEFF';
+  const csv = bom + [headers,...rows].map(r=>r.join(',')).join('\n');
+  const blob = new Blob([csv],{type:'text/csv;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href=url; a.download=`電鍍鎳生產紀錄_${month}.csv`; a.click();
+  URL.revokeObjectURL(url);
+  showToast('匯出成功！');
 };
 
 window.cancelEdit = function(){
